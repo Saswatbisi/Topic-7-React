@@ -43,23 +43,18 @@ const UserSchema = new Schema<IUser>({
 });
 
 // 3. Document pre-save middleware to hash passwords automatically
-UserSchema.pre<IUser>('save', async function (next) {
+UserSchema.pre<IUser>('save', async function (this: IUser) {
   // Only hash password if it has been modified or is new
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error: any) {
-    next(error);
-  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
 });
 
 // 4. Instance method to compare input passwords with database hashes
-UserSchema.methods.comparePassword = async function (candidate: string): Promise<boolean> {
+UserSchema.methods.comparePassword = async function (this: IUser, candidate: string): Promise<boolean> {
   return bcrypt.compare(candidate, this.password);
 };
 
